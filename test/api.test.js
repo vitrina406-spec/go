@@ -1,0 +1,45 @@
+process.env.GO_DEV_MEMORY = '1';
+const assert = require('assert');
+const api = require('../api/game.js');
+const E = require('../go-engine.js');
+const call = async (method, query, body) => (await api.handle(method, query || {}, body || {}));
+const A = 'token-alice-1234', B = 'token-bob-5678', C = 'token-carol-0000';
+(async () => {
+  assert((await call('GET', { action: 'ping' })).body.ok);
+  let r = await call('POST', {}, { action: 'create', token: A, name: 'Аня', size: 9, color: 'b' });
+  assert.strictEqual(r.status, 200); const id = r.body.id; assert.strictEqual(r.body.you, 'b');
+  r = await call('POST', {}, { action: 'move', id, token: A, idx: 40 });
+  assert.strictEqual(r.body.error, 'waiting_for_opponent');
+  r = await call('POST', {}, { action: 'join', id, token: B, name: 'Боря' });
+  assert.strictEqual(r.body.you, 'w'); assert.strictEqual(r.body.names.w, 'Боря');
+  r = await call('POST', {}, { action: 'join', id, token: C, name: 'Карл' });
+  assert.strictEqual(r.body.you, null, 'третий — наблюдатель');
+  r = await call('POST', {}, { action: 'move', id, token: B, idx: 10 });
+  assert.strictEqual(r.body.error, 'not_your_turn');
+  r = await call('POST', {}, { action: 'move', id, token: C, idx: 10 });
+  assert.strictEqual(r.body.error, 'not_a_player');
+  r = await call('POST', {}, { action: 'move', id, token: A, idx: 40 }); assert.deepStrictEqual(r.body.moves, [40]);
+  r = await call('POST', {}, { action: 'move', id, token: B, idx: 40 }); assert.strictEqual(r.body.error, 'occupied');
+  r = await call('POST', {}, { action: 'move', id, token: B, idx: 41 });
+  const v = r.body.v;
+  r = await call('GET', { id, v: String(v), token: A }); assert.strictEqual(r.body.changed, false);
+  r = await call('GET', { id, v: '1', token: A }); assert.deepStrictEqual(r.body.moves, [40, 41]);
+  // пасы → подсчёт → разметка → подтверждение
+  r = await call('POST', {}, { action: 'pass', id, token: A });
+  r = await call('POST', {}, { action: 'pass', id, token: B });
+  assert.strictEqual(r.body.phase, 'scoring');
+  r = await call('POST', {}, { action: 'toggle', id, token: A, idx: 41 });
+  assert(r.body.dead.includes(41), 'белый камень помечен мёртвым');
+  r = await call('POST', {}, { action: 'confirm', id, token: A }); assert.strictEqual(r.body.phase, 'scoring');
+  r = await call('POST', {}, { action: 'confirm', id, token: B });
+  assert.strictEqual(r.body.phase, 'done'); assert.strictEqual(r.body.result.winner, 'b');
+  r = await call('POST', {}, { action: 'move', id, token: A, idx: 3 }); assert.strictEqual(r.body.error, 'finished');
+  // сдача
+  r = await call('POST', {}, { action: 'create', token: B, name: 'Боря', size: 13, color: 'w' }); const id2 = r.body.id;
+  assert.strictEqual(r.body.you, 'w');
+  await call('POST', {}, { action: 'join', id: id2, token: A, name: 'Аня' });
+  r = await call('POST', {}, { action: 'resign', id: id2, token: B }); assert.strictEqual(r.body.result.winner, 'b');
+  assert.strictEqual((await call('POST', {}, { action: 'create', token: A, size: 7 })).status, 400);
+  assert.strictEqual((await call('GET', { id: 'nope' })).status, 404);
+  console.log('api tests passed');
+})().catch((e) => { console.error(e); process.exit(1); });
