@@ -34,7 +34,7 @@
     } catch (e) { /* ignore */ }
   }
   document.documentElement.dataset.theme = 'light'; // у игры один яркий дневной стиль
-  try { if (tg) { tg.setHeaderColor('#37a9fb'); tg.setBackgroundColor('#8fd6ff'); } } catch (e) { /* ignore */ }
+  try { if (tg) { tg.setHeaderColor('#0e5f2a'); tg.setBackgroundColor('#0e5f2a'); } } catch (e) { /* ignore */ }
   const myName = () => (user && (user.first_name || user.username)) || LS.get('go-name') || 'Гравець';
   const haptic = (t) => { try { tg && tg.HapticFeedback && (t === 'ok' ? tg.HapticFeedback.notificationOccurred('success') : tg.HapticFeedback.impactOccurred(t || 'light')); } catch (e) { /* ignore */ } };
   if (user) $('greet').textContent = 'Привіт, ' + myName() + '! Зіграємо?';
@@ -169,29 +169,34 @@
     ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
     ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
   }
+  const YEL = '#f6e51c', INK = '#070b07';
   function stone(x, y, color, alpha, k) {
-    const r = cell * 0.47 * (k || 1);
-    ctx.save(); ctx.globalAlpha = alpha == null ? 1 : alpha;
-    ctx.fillStyle = 'rgba(100,55,10,.3)'; ctx.beginPath(); ctx.ellipse(x + r * 0.08, y + r * 0.2, r * 0.98, r * 0.86, 0, 0, 7); ctx.fill();
+    const r = cell * 0.47 * (k || 1), a = alpha == null ? 1 : alpha;
+    ctx.save(); ctx.globalAlpha = a;
+    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.arc(x + r * 0.12, y + r * 0.17, r, 0, 7); ctx.fill();
     const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.05, x, y, r);
-    if (color === BLACK) { g.addColorStop(0, '#6a7088'); g.addColorStop(0.5, '#242838'); g.addColorStop(1, '#07080d'); }
-    else { g.addColorStop(0, '#ffffff'); g.addColorStop(0.65, '#f1f3fa'); g.addColorStop(1, '#c4cbe0'); }
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-    ctx.lineWidth = Math.max(1, cell * 0.035); ctx.strokeStyle = color === BLACK ? '#0b0c12' : '#aab3d0'; ctx.stroke();
-    ctx.fillStyle = '#fff'; ctx.globalAlpha = (alpha == null ? 1 : alpha) * (color === BLACK ? 0.38 : 0.9);
-    ctx.beginPath(); ctx.ellipse(x - r * 0.33, y - r * 0.45, r * 0.4, r * 0.19, -0.55, 0, 7); ctx.fill();
+    if (color === BLACK) { g.addColorStop(0, '#2d3320'); g.addColorStop(0.55, '#0b0d08'); g.addColorStop(1, '#000'); }
+    else { g.addColorStop(0, '#ffffff'); g.addColorStop(0.7, '#fff9d6'); g.addColorStop(1, '#e6d96e'); }
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    ctx.lineWidth = Math.max(1.5, cell * 0.07);
+    if (color === BLACK) { ctx.strokeStyle = YEL; ctx.shadowColor = 'rgba(246,229,28,.75)'; ctx.shadowBlur = cell * 0.22; } else { ctx.strokeStyle = INK; }
+    ctx.stroke(); ctx.shadowBlur = 0;
+    ctx.fillStyle = '#fff'; ctx.globalAlpha = a * (color === BLACK ? 0.3 : 0.95);
+    ctx.beginPath(); ctx.ellipse(x - r * 0.33, y - r * 0.45, r * 0.38, r * 0.17, -0.55, 0, 7); ctx.fill();
     ctx.restore();
   }
-  function face(x, y, color, k) { // улыбка на последнем камне
+  function face(x, y, color, k) { // лицо на последнем камне
     const r = cell * 0.47 * (k || 1), b = color === BLACK;
-    ctx.save();
-    ctx.fillStyle = b ? '#fff' : '#20222e';
-    [-1, 1].forEach((s) => { ctx.beginPath(); ctx.ellipse(x + s * r * 0.3, y - r * 0.05, r * 0.12, r * 0.17, 0, 0, 7); ctx.fill(); });
-    if (b) { ctx.fillStyle = '#15171f'; [-1, 1].forEach((s) => { ctx.beginPath(); ctx.ellipse(x + s * r * 0.3, y - r * 0.02, r * 0.07, r * 0.1, 0, 0, 7); ctx.fill(); }); }
-    ctx.fillStyle = 'rgba(255,110,140,.55)';
-    [-1, 1].forEach((s) => { ctx.beginPath(); ctx.ellipse(x + s * r * 0.55, y + r * 0.22, r * 0.14, r * 0.08, 0, 0, 7); ctx.fill(); });
-    ctx.fillStyle = '#ff5d78'; ctx.strokeStyle = b ? '#7a1830' : '#a82745'; ctx.lineWidth = Math.max(1, r * 0.06);
-    ctx.beginPath(); ctx.moveTo(x - r * 0.24, y + r * 0.2); ctx.quadraticCurveTo(x, y + r * 0.72, x + r * 0.24, y + r * 0.2); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = b ? YEL : INK; ctx.fillStyle = b ? YEL : INK; ctx.lineWidth = Math.max(1.4, r * 0.13);
+    if (b) { // глаза-крестики и зигзаг
+      const e = r * 0.15;
+      [-1, 1].forEach((s) => { const ex = x + s * r * 0.34, ey = y - r * 0.08; ctx.beginPath(); ctx.moveTo(ex - e, ey - e); ctx.lineTo(ex + e, ey + e); ctx.moveTo(ex + e, ey - e); ctx.lineTo(ex - e, ey + e); ctx.stroke(); });
+      ctx.beginPath(); ctx.moveTo(x - r * 0.38, y + r * 0.34); ctx.lineTo(x - r * 0.19, y + r * 0.5); ctx.lineTo(x, y + r * 0.34); ctx.lineTo(x + r * 0.19, y + r * 0.5); ctx.lineTo(x + r * 0.38, y + r * 0.34); ctx.stroke();
+    } else { // точки-глаза и улыбка
+      [-1, 1].forEach((s) => { ctx.beginPath(); ctx.arc(x + s * r * 0.33, y - r * 0.06, r * 0.12, 0, 7); ctx.fill(); });
+      ctx.beginPath(); ctx.moveTo(x - r * 0.36, y + r * 0.3); ctx.quadraticCurveTo(x, y + r * 0.7, x + r * 0.36, y + r * 0.3); ctx.stroke();
+    }
     ctx.restore();
   }
   function currentScore() {
@@ -206,32 +211,32 @@
     const t = popIdx >= 0 ? Math.min(1, (performance.now() - popT0) / 260) : 1;
     if (t >= 1) popIdx = -1;
     ctx.clearRect(0, 0, W, W);
-    // рама и дерево
-    const rim = ctx.createLinearGradient(0, 0, 0, W); rim.addColorStop(0, '#f3b04a'); rim.addColorStop(1, '#d4811f');
-    ctx.fillStyle = rim; rr(0, 0, W, W, W * 0.075); ctx.fill();
-    const ins = W * 0.024, wood = ctx.createLinearGradient(0, 0, W, W); wood.addColorStop(0, '#fddf93'); wood.addColorStop(1, '#f1bb5e');
-    ctx.fillStyle = wood; rr(ins, ins, W - 2 * ins, W - 2 * ins, W * 0.055); ctx.fill();
-    ctx.strokeStyle = '#b8701c'; ctx.lineWidth = Math.max(1.5, W * 0.006); ctx.stroke();
-    ctx.save(); rr(ins, ins, W - 2 * ins, W - 2 * ins, W * 0.055); ctx.clip();
-    ctx.strokeStyle = 'rgba(160,95,20,.09)'; ctx.lineWidth = 1;
-    for (let k = 0; k < 40; k++) { const y = ((k * 53) % 97) / 97 * W; ctx.beginPath(); ctx.moveTo(0, y); ctx.bezierCurveTo(W * .3, y + 5, W * .7, y - 5, W, y + 2); ctx.stroke(); }
-    const sh = ctx.createLinearGradient(0, 0, 0, W * 0.25); sh.addColorStop(0, 'rgba(255,255,255,.35)'); sh.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = sh; ctx.fillRect(0, 0, W, W * 0.25);
+    // рамка: чёрная с жёлтым неоновым контуром
+    ctx.fillStyle = INK; rr(0, 0, W, W, W * 0.04); ctx.fill();
+    ctx.save(); ctx.strokeStyle = YEL; ctx.lineWidth = Math.max(2, W * 0.008); ctx.shadowColor = 'rgba(246,229,28,.8)'; ctx.shadowBlur = W * 0.02;
+    rr(W * 0.012, W * 0.012, W * 0.976, W * 0.976, W * 0.035); ctx.stroke(); ctx.restore();
+    const ins = W * 0.03, bg = ctx.createLinearGradient(0, 0, W, W); bg.addColorStop(0, '#15401f'); bg.addColorStop(1, '#071a0d');
+    ctx.fillStyle = bg; rr(ins, ins, W - 2 * ins, W - 2 * ins, W * 0.02); ctx.fill();
+    ctx.save(); rr(ins, ins, W - 2 * ins, W - 2 * ins, W * 0.02); ctx.clip();
+    ctx.fillStyle = 'rgba(246,229,28,.06)'; const sp = Math.max(7, W / 38);
+    for (let yy = ins, row = 0; yy < W; yy += sp, row++) for (let xx = ins + (row % 2) * sp / 2; xx < W; xx += sp) { ctx.beginPath(); ctx.arc(xx, yy, sp * 0.16, 0, 7); ctx.fill(); }
     ctx.restore();
     // линии
-    ctx.strokeStyle = 'rgba(120,66,12,.85)'; ctx.lineWidth = Math.max(1, cell * 0.04); ctx.lineCap = 'round';
+    ctx.save(); ctx.strokeStyle = 'rgba(246,229,28,.88)'; ctx.lineWidth = Math.max(1, cell * 0.05); ctx.lineCap = 'round';
+    ctx.shadowColor = 'rgba(246,229,28,.6)'; ctx.shadowBlur = cell * 0.18;
     for (let i = 0; i < n; i++) {
       ctx.beginPath(); ctx.moveTo(px(0), px(i)); ctx.lineTo(px(n - 1), px(i)); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(px(i), px(0)); ctx.lineTo(px(i), px(n - 1)); ctx.stroke();
     }
-    ctx.fillStyle = 'rgba(120,66,12,.95)';
-    stars(n).forEach((i) => { ctx.beginPath(); ctx.arc(px(i % n), px((i / n) | 0), cell * 0.1, 0, 7); ctx.fill(); });
+    ctx.restore();
+    ctx.fillStyle = YEL;
+    stars(n).forEach((i) => { ctx.beginPath(); ctx.arc(px(i % n), px((i / n) | 0), cell * 0.11, 0, 7); ctx.fill(); });
     const sc = currentScore();
     if (sc) {
       for (let i = 0; i < n * n; i++) {
         if (G.board[i] === 0 && sc.owner[i]) {
-          const s = cell * 0.36; ctx.fillStyle = sc.owner[i] === BLACK ? '#2a2f45' : '#fff'; ctx.globalAlpha = 0.9;
-          rr(px(i % n) - s / 2, px((i / n) | 0) - s / 2, s, s, s * 0.3); ctx.fill(); ctx.globalAlpha = 1;
+          const s = cell * 0.36; ctx.fillStyle = sc.owner[i] === BLACK ? '#000' : '#fffbe0'; ctx.globalAlpha = 0.95; ctx.strokeStyle = YEL; ctx.lineWidth = Math.max(1, cell * 0.04);
+          rr(px(i % n) - s / 2, px((i / n) | 0) - s / 2, s, s, s * 0.2); ctx.fill(); if (sc.owner[i] === BLACK) ctx.stroke(); ctx.globalAlpha = 1;
         }
       }
     }
@@ -240,12 +245,15 @@
       const x = px(i % n), y = px((i / n) | 0), d = dead.has(i) && (G.phase === 'scoring' || (over && over.score));
       const k = i === popIdx ? 1 + 0.4 * (1 - t) * (1 - t) : 1;
       stone(x, y, v, d ? 0.4 : 1, k);
-      if (i === G.last && !d && !(G.phase === 'scoring')) face(x, y, v, k);
-      if (d) { ctx.strokeStyle = '#e0343f'; ctx.lineWidth = Math.max(2, cell * 0.08); ctx.lineCap = 'round'; const q = cell * 0.18; ctx.beginPath(); ctx.moveTo(x - q, y - q); ctx.lineTo(x + q, y + q); ctx.moveTo(x + q, y - q); ctx.lineTo(x - q, y + q); ctx.stroke(); }
+      if (i === G.last && !d && G.phase !== 'scoring') {
+        if (v === WHITE) { ctx.save(); ctx.strokeStyle = YEL; ctx.lineWidth = Math.max(1.5, cell * 0.06); ctx.shadowColor = YEL; ctx.shadowBlur = cell * 0.2; ctx.beginPath(); ctx.arc(x, y, cell * 0.47 * k * 1.13, 0, 7); ctx.stroke(); ctx.restore(); }
+        face(x, y, v, k);
+      }
+      if (d) { ctx.strokeStyle = '#ff5a7e'; ctx.lineWidth = Math.max(2, cell * 0.09); ctx.lineCap = 'round'; const q = cell * 0.18; ctx.beginPath(); ctx.moveTo(x - q, y - q); ctx.lineTo(x + q, y + q); ctx.moveTo(x + q, y - q); ctx.lineTo(x - q, y + q); ctx.stroke(); }
     }
     if (G.ko >= 0 && G.phase === 'play') {
-      const s = cell * 0.22; ctx.strokeStyle = '#e0343f'; ctx.lineWidth = Math.max(2, cell * 0.07);
-      rr(px(G.ko % n) - s, px((G.ko / n) | 0) - s, s * 2, s * 2, s * 0.4); ctx.stroke();
+      const s = cell * 0.22; ctx.strokeStyle = '#ff5a7e'; ctx.lineWidth = Math.max(2, cell * 0.07);
+      rr(px(G.ko % n) - s, px((G.ko / n) | 0) - s, s * 2, s * 2, s * 0.3); ctx.stroke();
     }
     if (pending >= 0) stone(px(pending % n), px((pending / n) | 0), G.toPlay, 0.55);
     if (t < 1 && !popRaf) popRaf = requestAnimationFrame(() => { popRaf = 0; drawBoard(); });

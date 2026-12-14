@@ -1,4 +1,5 @@
-/* Декор: цветы сакуры на ветке и иллюстрация на главном экране. Только рисование, без логики игры. */
+/* Декор: хаотичный комикс-коллаж (зелёный / чёрный / жёлтый) и иллюстрация главного экрана.
+   Всё нарисовано кодом с нуля. Только рисование, без логики игры. */
 (function () {
   'use strict';
   var NS = 'http://www.w3.org/2000/svg';
@@ -9,98 +10,118 @@
     return n;
   }
   function rng(seed) { var s = seed; return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
+  var Y = '#f6e51c', K = '#070b07';
+  var GREENS = [['#19913f', '#0e5f2a'], ['#0f6b2c', '#083f1b'], ['#0b2a15', '#050d07'], ['#1c9c44', '#106a2e'], ['#0a3a1a', '#06180c']];
+  var WORDS = ['БУМ!', 'БАМ!', 'УАУ!', 'ГО!', 'БАХ!', 'ТІЩ!'];
 
-  /* ---------- цветы на ветке ---------- */
-  function blossoms() {
-    var host = document.getElementById('blossoms');
-    if (!host) return;
-    var r = rng(7);
-    function flower(x, y, s) {
-      var g = el('g', { transform: 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') rotate(' + Math.round(r() * 72) + ') scale(' + s.toFixed(2) + ')' }, host);
-      el('use', { href: r() < 0.55 ? '#bl1' : '#bl2', x: -12, y: -12, width: 24, height: 24 }, g);
-    }
-    ['b0', 'b1', 'b2', 'b3'].forEach(function (id, idx) {
-      var p = document.getElementById(id), len = p.getTotalLength(), n = [26, 12, 12, 10][idx];
-      for (var i = 0; i < n; i++) {
-        var pt = p.getPointAtLength(len * (0.12 + 0.88 * (i / n)));
-        var a = r() * Math.PI * 2, d = 4 + r() * 26;
-        flower(pt.x + Math.cos(a) * d, pt.y + Math.sin(a) * d, 0.7 + r() * 0.75);
+  function f(v) { return v.toFixed(1); }
+
+  /* ---------- фон ---------- */
+  function collage() {
+    var svg = document.getElementById('scribbles');
+    if (!svg) return;
+    var r = rng(23), defs = el('defs', {}, svg);
+    var dots = el('pattern', { id: 'ht', width: 7, height: 7, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(30)' }, defs);
+    el('circle', { cx: 3.5, cy: 3.5, r: 1.5, fill: K, opacity: 0.55 }, dots);
+    el('rect', { width: 400, height: 800, fill: K }, svg);
+
+    function burst(cx, cy, R, rot, fill, stroke, sw, spikes) {
+      var d = '', n = spikes || 11;
+      for (var i = 0; i < n * 2; i++) {
+        var a = (i / (n * 2)) * Math.PI * 2 + rot, rr = i % 2 ? R * (0.52 + r() * 0.12) : R * (0.95 + r() * 0.1);
+        d += (i ? 'L' : 'M') + f(cx + Math.cos(a) * rr) + ' ' + f(cy + Math.sin(a) * rr);
       }
-    });
-    for (var j = 0; j < 14; j++) flower(300 + r() * 120, 725 + r() * 45, 0.6 + r() * 0.6); // кусты внизу справа
+      return el('path', { d: d + 'Z', fill: fill, stroke: stroke, 'stroke-width': sw, 'stroke-linejoin': 'round' }, svg);
+    }
+    function word(g, x, y, size, rot, text) {
+      var t = el('text', { x: x, y: y, 'text-anchor': 'middle', transform: 'rotate(' + rot + ' ' + x + ' ' + y + ')', class: 'cw', 'font-size': size }, g);
+      t.textContent = text;
+    }
+
+    var y = 0, pid = 0;
+    while (y < 800) {
+      var h = 70 + r() * 80, x = 0, skew = (r() - 0.5) * 26;
+      while (x < 400) {
+        var w = 90 + r() * 140; if (x + w > 380) w = 400 - x;
+        var gId = 'pc' + (pid++);
+        // многоугольник панели с косыми краями
+        var pts = [[x + 3 + Math.max(0, skew), y + 3], [x + w - 3, y + 3 - Math.min(0, skew) * 0.2], [x + w - 3 - Math.max(0, -skew) * 0.6, y + h - 3], [x + 3, y + h - 3 + Math.min(0, skew) * 0.2]];
+        var poly = pts.map(function (p) { return f(p[0]) + ',' + f(p[1]); }).join(' ');
+        var cp = el('clipPath', { id: gId }, defs); el('polygon', { points: poly }, cp);
+        var gr = el('linearGradient', { id: gId + 'g', x1: 0, y1: 0, x2: 1, y2: 1 }, defs), c = GREENS[(r() * GREENS.length) | 0];
+        el('stop', { offset: 0, 'stop-color': c[0] }, gr); el('stop', { offset: 1, 'stop-color': c[1] }, gr);
+        var g = el('g', { 'clip-path': 'url(#' + gId + ')' }, svg);
+        el('polygon', { points: poly, fill: 'url(#' + gId + 'g)' }, g);
+        if (r() < 0.55) el('polygon', { points: poly, fill: 'url(#ht)' }, g);
+        var cx = x + w / 2 + (r() - 0.5) * 20, cy = y + h / 2 + (r() - 0.5) * 12, kind = (r() * 7) | 0;
+        if (kind === 0 || kind === 1) { // взрыв со словом
+          var R = Math.min(w, h) * (0.5 + r() * 0.25), rot = r() * 3;
+          var b = burst(cx, cy, R, rot, K, Y, 3, 10 + ((r() * 4) | 0)); g.appendChild(b);
+          word(g, cx, cy + R * 0.2, Math.max(22, R * 0.62), -8 + r() * 16, WORDS[(r() * WORDS.length) | 0]);
+        } else if (kind === 2) { // лучи
+          for (var i = 0; i < 26; i++) { var a = (i / 26) * Math.PI * 2; el('path', { d: 'M' + f(cx) + ' ' + f(cy) + 'L' + f(cx + Math.cos(a) * 260) + ' ' + f(cy + Math.sin(a) * 260), stroke: i % 2 ? Y : K, 'stroke-width': 2 + r() * 3, opacity: 0.55 }, g); }
+          el('use', { href: '#mb', x: cx - 30, y: cy - 30, width: 60, height: 60 }, g);
+        } else if (kind === 3) { // каракули-«текст» чёрным
+          for (var row = 0; row < 9; row++) {
+            var d = 'M' + f(x + 8) + ' ' + f(y + 10 + row * 12), cxx = x + 8;
+            while (cxx < x + w - 10) { var ww = 3 + r() * 5; d += ' q' + f(ww * 0.5) + ' ' + f((r() < 0.5 ? -1 : 1) * (2 + r() * 5)) + ' ' + f(ww) + ' ' + f((r() - 0.5) * 2); cxx += ww; }
+            el('path', { d: d, fill: 'none', stroke: K, 'stroke-width': 1.4, opacity: 0.8 }, g);
+          }
+        } else if (kind === 4) { // молния и звёзды
+          el('path', { d: 'M' + f(cx - 6) + ' ' + f(y + 6) + 'L' + f(cx + 14) + ' ' + f(cy - 4) + 'L' + f(cx + 2) + ' ' + f(cy - 2) + 'L' + f(cx + 18) + ' ' + f(y + h - 6) + 'L' + f(cx - 10) + ' ' + f(cy + 8) + 'L' + f(cx + 2) + ' ' + f(cy + 6) + 'Z', fill: Y, stroke: K, 'stroke-width': 2.5, 'stroke-linejoin': 'round' }, g);
+          for (var k = 0; k < 3; k++) el('path', { d: 'M' + f(x + 14 + r() * (w - 28)) + ' ' + f(y + 14 + r() * (h - 28)) + 'l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z', fill: Y, opacity: 0.9 }, g);
+        } else if (kind === 5) { // огонь (контур)
+          var fx = cx, fy = y + h - 6, fd = 'M' + f(fx - 36) + ' ' + f(fy);
+          for (var q = 0; q < 6; q++) { var bx = fx - 36 + q * 14; fd += ' Q' + f(bx + 2) + ' ' + f(fy - 30 - r() * 22) + ' ' + f(bx + 14) + ' ' + f(fy - 6 - r() * 8); }
+          el('path', { d: fd + ' L' + f(fx + 48) + ' ' + f(fy) + 'Z', fill: K, stroke: Y, 'stroke-width': 3, 'stroke-linejoin': 'round' }, g);
+          word(g, cx, cy - 6, Math.min(34, h * 0.4), -4 + r() * 8, WORDS[(r() * WORDS.length) | 0]);
+        } else { // персонаж-камень в панели
+          el('use', { href: r() < 0.6 ? '#mb' : '#mw', x: cx - 34, y: cy - 34, width: 68, height: 68 }, g);
+          burst(cx, cy, 44, r() * 3, 'none', K, 2, 9);
+        }
+        el('polygon', { points: poly, fill: 'none', stroke: K, 'stroke-width': 4, 'stroke-linejoin': 'round' }, svg);
+        x += w;
+      }
+      y += h;
+    }
   }
 
   /* ---------- иллюстрация главного экрана ---------- */
   function hero() {
     var host = document.getElementById('hero');
     if (!host) return;
-    var svg = el('svg', { viewBox: '0 0 360 250', role: 'img', 'aria-label': 'Два усміхнені камінці грають на дошці' }, host);
+    var svg = el('svg', { viewBox: '0 0 360 250', role: 'img', 'aria-label': 'Два камінці-герої грають на дошці' }, host);
     var defs = el('defs', {}, svg);
-    var lg = el('linearGradient', { id: 'hw', x1: 0, y1: 0, x2: 1, y2: 1 }, defs);
-    el('stop', { offset: 0, 'stop-color': '#ffe09a' }, lg); el('stop', { offset: 1, 'stop-color': '#f3b95c' }, lg);
-    var bw = el('radialGradient', { id: 'sw', cx: '.35', cy: '.3', r: '.85' }, defs);
-    el('stop', { offset: 0, 'stop-color': '#fff' }, bw); el('stop', { offset: 0.65, 'stop-color': '#f1f3fa' }, bw); el('stop', { offset: 1, 'stop-color': '#c4cbe0' }, bw);
-    var bb = el('radialGradient', { id: 'sb', cx: '.35', cy: '.3', r: '.85' }, defs);
-    el('stop', { offset: 0, 'stop-color': '#6a7088' }, bb); el('stop', { offset: 0.5, 'stop-color': '#242838' }, bb); el('stop', { offset: 1, 'stop-color': '#07080d' }, bb);
+    var gp = el('linearGradient', { id: 'hb', x1: 0, y1: 0, x2: 1, y2: 1 }, defs);
+    el('stop', { offset: 0, 'stop-color': '#12361d' }, gp); el('stop', { offset: 1, 'stop-color': '#071a0d' }, gp);
 
-    var a = 0.9, b = -0.12, c = 0.42, d = 0.52, e = 42, f = 78, S = 220;
-    function P(x, y) { return [e + a * x + c * y, f + b * x + d * y]; }
-    function poly(pts) { return pts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' '); }
-    var corners = [P(0, 0), P(S, 0), P(S, S), P(0, S)];
-    // толщина доски
-    el('polygon', { points: poly(corners.map(function (p) { return [p[0], p[1] + 11]; })), fill: '#a95d17' }, svg);
-    el('polygon', { points: poly(corners.map(function (p) { return [p[0], p[1] + 6]; })), fill: '#c97a22', stroke: '#8f4d10', 'stroke-width': 2, 'stroke-linejoin': 'round' }, svg);
-    el('polygon', { points: poly(corners), fill: 'url(#hw)', stroke: '#c07a24', 'stroke-width': 3, 'stroke-linejoin': 'round' }, svg);
-    var N = 9, G = 24, M = 14, path = '';
-    for (var i = 0; i < N; i++) {
-      var p1 = P(M, M + i * G), p2 = P(M + (N - 1) * G, M + i * G), q1 = P(M + i * G, M), q2 = P(M + i * G, M + (N - 1) * G);
-      path += 'M' + p1[0].toFixed(1) + ' ' + p1[1].toFixed(1) + 'L' + p2[0].toFixed(1) + ' ' + p2[1].toFixed(1) + 'M' + q1[0].toFixed(1) + ' ' + q1[1].toFixed(1) + 'L' + q2[0].toFixed(1) + ' ' + q2[1].toFixed(1);
-    }
-    el('path', { d: path, stroke: '#9a5a1e', 'stroke-width': 1.2, fill: 'none', opacity: 0.85 }, svg);
-    [[2, 2], [6, 2], [4, 4], [2, 6], [6, 6]].forEach(function (s) {
-      var p = P(M + s[0] * G, M + s[1] * G); el('ellipse', { cx: p[0], cy: p[1], rx: 3, ry: 2.4, fill: '#7a4210' }, svg);
-    });
-    var stones = [[3, 1, 'b'], [4, 2, 'w'], [3, 3, 'w'], [2, 3, 'b'], [5, 3, 'b'], [4, 4, 'b'], [5, 4, 'w'], [3, 5, 'w'], [4, 6, 'b'], [6, 5, 'w'], [1, 5, 'b'], [2, 4, 'w'], [6, 3, 'w'], [7, 4, 'b']];
-    stones.forEach(function (s) {
-      var p = P(M + s[0] * G, M + s[1] * G);
-      el('ellipse', { cx: p[0] + 2, cy: p[1] + 6, rx: 10.5, ry: 6, fill: 'rgba(90,50,10,.3)' }, svg);
-      el('ellipse', { cx: p[0], cy: p[1], rx: 10.5, ry: 9.2, fill: s[2] === 'b' ? 'url(#sb)' : 'url(#sw)', stroke: s[2] === 'b' ? '#0b0c12' : '#aab3d0', 'stroke-width': 1.2 }, svg);
-      el('ellipse', { cx: p[0] - 3.5, cy: p[1] - 4, rx: 4, ry: 2, fill: '#fff', opacity: s[2] === 'b' ? 0.4 : 0.85, transform: 'rotate(-30 ' + (p[0] - 3.5) + ' ' + (p[1] - 4) + ')' }, svg);
+    // вспышка за героями
+    var d = '', n = 13, cx0 = 250, cy0 = 118;
+    for (var i = 0; i < n * 2; i++) { var a = (i / (n * 2)) * Math.PI * 2, rr = i % 2 ? 62 : 108; d += (i ? 'L' : 'M') + (cx0 + Math.cos(a) * rr * 1.15).toFixed(1) + ' ' + (cy0 + Math.sin(a) * rr * 0.9).toFixed(1); }
+    el('path', { d: d + 'Z', fill: Y, stroke: K, 'stroke-width': 3, 'stroke-linejoin': 'round', opacity: 0.95 }, svg);
+
+    var g = el('g', { transform: 'rotate(-6 130 135)' }, svg);
+    el('rect', { x: 30, y: 38, width: 196, height: 192, rx: 6, fill: K, transform: 'translate(8 9)' }, g);
+    el('rect', { x: 30, y: 38, width: 196, height: 192, rx: 6, fill: 'url(#hb)', stroke: Y, 'stroke-width': 3.5 }, g);
+    var N = 7, S = 26, ox = 53, oy = 62, gd = '';
+    for (var k = 0; k < N; k++) { gd += 'M' + ox + ' ' + (oy + k * S) + 'H' + (ox + (N - 1) * S) + 'M' + (ox + k * S) + ' ' + oy + 'V' + (oy + (N - 1) * S); }
+    el('path', { d: gd, fill: 'none', stroke: Y, 'stroke-width': 1.8, opacity: 0.9 }, g);
+    [[2, 1, 'b'], [3, 2, 'w'], [2, 3, 'w'], [1, 2, 'b'], [4, 2, 'b'], [3, 4, 'b'], [4, 3, 'w'], [1, 4, 'w'], [5, 4, 'b'], [2, 5, 'w']].forEach(function (s) {
+      var cx = ox + s[0] * S, cy = oy + s[1] * S;
+      el('circle', { cx: cx + 2.5, cy: cy + 3, r: 11, fill: 'rgba(0,0,0,.5)' }, g);
+      el('circle', { cx: cx, cy: cy, r: 11, fill: s[2] === 'b' ? '#050805' : '#fffdf0', stroke: s[2] === 'b' ? Y : K, 'stroke-width': 2.4 }, g);
+      el('path', { d: 'M' + (cx - 6) + ' ' + (cy - 5) + 'Q' + (cx - 4) + ' ' + (cy - 8) + ' ' + cx + ' ' + (cy - 9), fill: 'none', stroke: '#fff', 'stroke-width': 1.8, 'stroke-linecap': 'round', opacity: s[2] === 'b' ? 0.4 : 0.9 }, g);
     });
 
-    function bowl(x, y, color) {
-      var g = el('g', { transform: 'translate(' + x + ' ' + y + ')' }, svg);
-      el('path', { d: 'M-34 -4 Q-30 30 0 32 Q30 30 34 -4Z', fill: '#b9651b', stroke: '#8b4510', 'stroke-width': 2.5, 'stroke-linejoin': 'round' }, g);
-      el('ellipse', { cx: 0, cy: -4, rx: 34, ry: 9, fill: '#d98b2d', stroke: '#8b4510', 'stroke-width': 2.5 }, g);
-      for (var k = 0; k < 7; k++) {
-        var sx = -24 + k * 8 + (k % 2) * 2, sy = -12 - (k % 3) * 3;
-        el('ellipse', { cx: sx, cy: sy, rx: 9, ry: 7.5, fill: color === 'b' ? 'url(#sb)' : 'url(#sw)', stroke: color === 'b' ? '#0b0c12' : '#aab3d0', 'stroke-width': 1 }, g);
-      }
-    }
-    bowl(34, 218, 'w');
-    bowl(330, 232, 'b');
-
-    function mascot(cx, cy, r, id, raise) {
-      var g = el('g', {}, svg);
-      var col = '#20222e';
-      // руки
-      el('path', { d: 'M' + (cx - r * 0.92) + ' ' + (cy + r * 0.12) + ' Q' + (cx - r * 1.25) + ' ' + (cy - r * 0.2) + ' ' + (cx - r * 1.12) + ' ' + (cy - r * (raise ? 0.75 : 0.4)), stroke: col, 'stroke-width': 7, fill: 'none', 'stroke-linecap': 'round' }, g);
-      el('path', { d: 'M' + (cx + r * 0.92) + ' ' + (cy + r * 0.12) + ' Q' + (cx + r * 1.25) + ' ' + (cy - r * 0.2) + ' ' + (cx + r * 1.12) + ' ' + (cy - r * (raise ? 0.75 : 0.4)), stroke: col, 'stroke-width': 7, fill: 'none', 'stroke-linecap': 'round' }, g);
-      el('circle', { cx: cx - r * 1.12, cy: cy - r * (raise ? 0.75 : 0.4), r: 8.5, fill: '#fff', stroke: col, 'stroke-width': 3 }, g);
-      el('circle', { cx: cx + r * 1.12, cy: cy - r * (raise ? 0.75 : 0.4), r: 8.5, fill: '#fff', stroke: col, 'stroke-width': 3 }, g);
-      // тень и тело
-      el('ellipse', { cx: cx + 4, cy: cy + r * 0.98, rx: r * 0.8, ry: 7, fill: 'rgba(60,30,0,.28)' }, g);
-      var u = el('use', { href: '#' + id, x: cx - r, y: cy - r, width: r * 2, height: r * 2 }, g);
-      return u;
-    }
-    mascot(70, 92, 48, 'mw', true);
-    mascot(290, 170, 46, 'mb', true);
-    // искры
-    [[108, 40], [318, 96], [200, 22]].forEach(function (s) {
-      el('path', { d: 'M' + s[0] + ' ' + (s[1] - 9) + ' l2.6 6.4 6.4 2.6 -6.4 2.6 -2.6 6.4 -2.6 -6.4 -6.4 -2.6 6.4 -2.6z', fill: '#fff8c4', stroke: '#fff', 'stroke-width': 1.5, 'stroke-linejoin': 'round' }, svg);
+    var t = el('text', { x: 250, y: 60, 'text-anchor': 'middle', class: 'cw', 'font-size': 30, transform: 'rotate(-8 250 60)' }, svg); t.textContent = 'БАМ!';
+    el('ellipse', { cx: 262, cy: 226, rx: 50, ry: 8, fill: 'rgba(0,0,0,.5)' }, svg);
+    el('use', { href: '#mb', x: 200, y: 84, width: 128, height: 128 }, svg);
+    el('use', { href: '#mw', x: 6, y: 154, width: 80, height: 80 }, svg);
+    [[330, 40], [120, 18], [346, 190], [20, 120]].forEach(function (s) {
+      el('path', { d: 'M' + s[0] + ' ' + (s[1] - 9) + 'l2.6 6.4 6.4 2.6 -6.4 2.6 -2.6 6.4 -2.6 -6.4 -6.4 -2.6 6.4 -2.6z', fill: Y, stroke: K, 'stroke-width': 1.5, 'stroke-linejoin': 'round' }, svg);
     });
   }
 
-  blossoms();
+  collage();
   hero();
 })();
