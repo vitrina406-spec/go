@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Го</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Общие рисунки: камни-персонажи -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <radialGradient id="gW" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#f1f3fa"/><stop offset="1" stop-color="#c4cbe0"/></radialGradient>
+    <radialGradient id="gB" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#6a7088"/><stop offset=".5" stop-color="#242838"/><stop offset="1" stop-color="#07080d"/></radialGradient>
+    <symbol id="mw" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="46" fill="url(#gW)" stroke="#aab3d0" stroke-width="2.5"/>
+      <ellipse cx="33" cy="22" rx="17" ry="8" fill="#fff" opacity=".85" transform="rotate(-30 33 22)"/>
+      <ellipse cx="35" cy="51" rx="6" ry="8.5" fill="#20222e"/><ellipse cx="65" cy="51" rx="6" ry="8.5" fill="#20222e"/>
+      <circle cx="37" cy="47.5" r="2.4" fill="#fff"/><circle cx="67" cy="47.5" r="2.4" fill="#fff"/>
+      <ellipse cx="24" cy="64" rx="7.5" ry="4.5" fill="#ff8fa8" opacity=".65"/><ellipse cx="76" cy="64" rx="7.5" ry="4.5" fill="#ff8fa8" opacity=".65"/>
+      <path d="M36 64 Q50 86 64 64 Z" fill="#ff5d78" stroke="#a82745" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M43 73 Q50 68 57 73 Q50 80 43 73Z" fill="#ff9db0"/>
+    </symbol>
+    <symbol id="mb" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="46" fill="url(#gB)" stroke="#14161f" stroke-width="2.5"/>
+      <ellipse cx="33" cy="22" rx="17" ry="8" fill="#fff" opacity=".4" transform="rotate(-30 33 22)"/>
+      <ellipse cx="35" cy="51" rx="8" ry="10" fill="#fff"/><ellipse cx="65" cy="51" rx="8" ry="10" fill="#fff"/>
+      <ellipse cx="36" cy="52" rx="4.6" ry="6.4" fill="#15171f"/><ellipse cx="66" cy="52" rx="4.6" ry="6.4" fill="#15171f"/>
+      <circle cx="37.5" cy="49" r="2" fill="#fff"/><circle cx="67.5" cy="49" r="2" fill="#fff"/>
+      <ellipse cx="22" cy="66" rx="7.5" ry="4.5" fill="#ff7a96" opacity=".7"/><ellipse cx="78" cy="66" rx="7.5" ry="4.5" fill="#ff7a96" opacity=".7"/>
+      <path d="M36 66 Q50 88 64 66 Z" fill="#ff5d78" stroke="#7a1830" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M43 75 Q50 70 57 75 Q50 82 43 75Z" fill="#ff9db0"/>
+    </symbol>
+    <symbol id="bl1" viewBox="-12 -12 24 24"><g fill="#ffb4d2"><circle cx="0" cy="-6.2" r="5.3"/><circle cx="5.9" cy="-1.9" r="5.3"/><circle cx="3.6" cy="5" r="5.3"/><circle cx="-3.6" cy="5" r="5.3"/><circle cx="-5.9" cy="-1.9" r="5.3"/></g><circle r="2.6" fill="#ffd96a"/><circle r="1" fill="#ff9b3d"/></symbol>
+    <symbol id="bl2" viewBox="-12 -12 24 24"><g fill="#ff8fbf"><circle cx="0" cy="-6.2" r="5.3"/><circle cx="5.9" cy="-1.9" r="5.3"/><circle cx="3.6" cy="5" r="5.3"/><circle cx="-3.6" cy="5" r="5.3"/><circle cx="-5.9" cy="-1.9" r="5.3"/></g><g fill="#ffd0e3" opacity=".7"><circle cx="-1" cy="-7" r="2.4"/><circle cx="5" cy="-2.6" r="2.2"/></g><circle r="2.6" fill="#ffd96a"/><circle r="1" fill="#ff9b3d"/></symbol>
+  </defs>
+</svg>
+
+<!-- Фон: небо, сакура, холмы -->
+<div class="scene" aria-hidden="true">
+  <svg class="scene-svg" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#37a9fb"/><stop offset=".5" stop-color="#8fd6ff"/><stop offset="1" stop-color="#e3f6ff"/></linearGradient>
+      <radialGradient id="sun" cx=".85" cy=".1" r=".55"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <linearGradient id="mt1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fc3ec"/><stop offset="1" stop-color="#cfe9f7"/></linearGradient>
+      <linearGradient id="mt2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fb6a8"/><stop offset="1" stop-color="#b6e0cf"/></linearGradient>
+      <linearGradient id="hl1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#93e466"/><stop offset="1" stop-color="#4fbd3f"/></linearGradient>
+      <linearGradient id="hl2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#70d24f"/><stop offset="1" stop-color="#2f9c36"/></linearGradient>
+      <symbol id="cloud" viewBox="0 0 120 60"><g fill="#fff"><circle cx="30" cy="38" r="20"/><circle cx="58" cy="28" r="26"/><circle cx="88" cy="38" r="20"/><rect x="20" y="38" width="80" height="20" rx="10"/></g></symbol>
+    </defs>
+    <rect width="400" height="800" fill="url(#sky)"/>
+    <rect width="400" height="800" fill="url(#sun)"/>
+    <use href="#cloud" x="232" y="118" width="150" height="75" opacity=".95"/>
+    <use href="#cloud" x="-30" y="330" width="130" height="65" opacity=".9"/>
+    <use href="#cloud" x="270" y="395" width="120" height="60" opacity=".85"/>
+    <use href="#cloud" x="40" y="560" width="110" height="55" opacity=".8"/>
+    <path d="M-20 650 L50 540 Q80 500 112 542 L190 640 L262 520 Q292 470 326 520 L420 650 V820 H-20 Z" fill="url(#mt1)"/>
+    <path d="M-20 680 L30 610 Q70 560 120 620 L220 690 L300 600 Q340 560 380 610 L420 680 V820 H-20 Z" fill="url(#mt2)" opacity=".85"/>
+    <g transform="translate(305 598)">
+      <rect x="-16" y="0" width="32" height="16" fill="#cf3a35"/><rect x="-5" y="4" width="10" height="12" fill="#6b2a22"/>
+      <path d="M-30 1 Q-14 -1 -10 -14 L10 -14 Q14 -1 30 1 Z" fill="#43556a"/>
+      <rect x="-11" y="-28" width="22" height="14" fill="#cf3a35"/>
+      <path d="M-24 -26 Q-10 -28 -7 -40 L7 -40 Q10 -28 24 -26 Z" fill="#43556a"/>
+      <rect x="-1.5" y="-52" width="3" height="12" fill="#43556a"/>
+    </g>
+    <path d="M-20 705 Q100 640 220 695 T420 685 V820 H-20 Z" fill="url(#hl1)"/>
+    <path d="M-20 752 Q120 706 260 748 T420 740 V820 H-20 Z" fill="url(#hl2)"/>
+    <g id="branch" fill="none" stroke="#7b4a2b" stroke-linecap="round">
+      <path id="b0" d="M-20 34 C 60 18, 130 56, 215 98" stroke-width="13"/>
+      <path id="b1" d="M82 36 C 104 76, 118 104, 138 154" stroke-width="7"/>
+      <path id="b2" d="M148 68 C 200 50, 244 44, 292 20" stroke-width="6"/>
+      <path id="b3" d="M26 26 C 14 70, 28 112, 8 168" stroke-width="8"/>
+    </g>
+    <g id="blossoms"></g>
+  </svg>
+  <i class="petal" style="left:8%;animation-delay:-2s;animation-duration:15s"></i>
+  <i class="petal" style="left:26%;animation-delay:-9s;animation-duration:19s"></i>
+  <i class="petal" style="left:48%;animation-delay:-5s;animation-duration:17s"></i>
+  <i class="petal" style="left:71%;animation-delay:-12s;animation-duration:21s"></i>
+  <i class="petal" style="left:90%;animation-delay:-7s;animation-duration:16s"></i>
+</div>
+
+<div id="app">
+
+  <section id="home" class="screen">
+    <div class="logo" aria-label="Го">
+      <svg viewBox="0 0 300 150">
+        <defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7a8"/><stop offset=".45" stop-color="#ffd02e"/><stop offset="1" stop-color="#ff9a16"/></linearGradient></defs>
+        <text x="150" y="124" text-anchor="middle" class="lt lt-rim">ГО</text>
+        <text x="150" y="124" text-anchor="middle" class="lt lt-base">ГО</text>
+        <text x="150" y="116" text-anchor="middle" class="lt lt-top">ГО</text>
+        <g fill="#fff" stroke="#fff" stroke-linejoin="round"><path d="M52 34 l3 9 9 3 -9 3 -3 9 -3 -9 -9 -3 9 -3z" stroke-width="2"/><path d="M262 22 l2.4 7 7 2.4 -7 2.4 -2.4 7 -2.4 -7 -7 -2.4 7 -2.4z" stroke-width="2"/></g>
+      </svg>
+    </div>
+    <p id="greet" class="greet">Давня гра на дошці</p>
+    <div class="hero" id="hero"></div>
+    <button class="btn3d yellow play" data-go="new-ai"><span class="pi"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></span><span class="pt"><b>Грати</b><small>проти комп’ютера</small></span></button>
+    <button class="btn3d green cont" id="btn-continue" hidden><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg><span>Продовжити партію</span></button>
+    <button class="btn3d green cont" id="btn-continue-online" hidden><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg><span>Повернутися в онлайн-партію</span></button>
+    <div class="tiles3">
+      <button class="btn3d pink tile" data-go="new-local"><span class="ti"><svg class="mm"><use href="#mw"/></svg><svg class="mm"><use href="#mb"/></svg></span><b>Удвох</b></button>
+      <button class="btn3d purple tile" data-go="new-online"><span class="ti"><svg viewBox="0 0 48 48" class="glb"><circle cx="24" cy="24" r="19" fill="#3ea0ff" stroke="#fff" stroke-width="3"/><path d="M14 14c4-3 9-1 9 3s-5 4-4 8 6 2 5 7-6 4-9 0-6-14-1-18zM30 12c5 1 9 5 9 10-3 1-6-1-8-3s-3-5-1-7z" fill="#5fd45a" stroke="none"/></svg></span><b>Онлайн</b></button>
+      <button class="btn3d green tile" data-go="rules"><span class="ti"><svg viewBox="0 0 48 48" class="bk"><path d="M5 11c7-3 14-2 19 2v27c-5-4-12-5-19-2z" fill="#fff" stroke="#2c6fc4" stroke-width="3"/><path d="M43 11c-7-3-14-2-19 2v27c5-4 12-5 19-2z" fill="#f3f8ff" stroke="#2c6fc4" stroke-width="3"/><circle cx="14" cy="24" r="4" fill="#20222e" stroke="none"/><circle cx="34" cy="24" r="4" fill="#fff" stroke="#2c6fc4" stroke-width="2"/></svg></span><b>Правила</b></button>
+    </div>
+  </section>
+
+  <section id="setup" class="screen" hidden>
+    <button class="back" data-go="home"><i><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></i>Назад</button>
+    <h2 id="setup-title" class="outl">Нова партія</h2>
+    <div class="panel">
+      <div class="field"><label>Розмір дошки</label>
+        <div class="seg" id="s-size"><button data-v="9" class="on">9×9<small>швидко</small></button><button data-v="13">13×13<small>середньо</small></button><button data-v="19">19×19<small>класика</small></button></div></div>
+      <div class="field" id="f-side"><label>Ваш колір</label>
+        <div class="seg" id="s-side"><button data-v="b" class="on"><i class="st b"></i>Чорні</button><button data-v="w"><i class="st w"></i>Білі</button><button data-v="random">Навмання</button></div></div>
+      <div class="field" id="f-level"><label>Складність</label>
+        <div class="seg" id="s-level"><button data-v="easy" class="on">Легка</button><button data-v="mid">Середня</button><button data-v="hard">Сильна</button></div></div>
+      <div class="field" id="f-name" hidden><label>Ваше імʼя</label><input id="in-name" maxlength="24" placeholder="Як вас називати"></div>
+      <label class="switch" id="f-confirm"><span>Підтверджувати хід<small>Спочатку мітка, потім «Поставити» — менше випадкових ходів</small></span><input type="checkbox" id="in-confirm"><i></i></label>
+      <div id="setup-note" class="note"></div>
+    </div>
+    <button class="btn3d green cta" id="btn-start">Почати партію</button>
+  </section>
+
+  <section id="wait" class="screen" hidden>
+    <button class="back" data-go="home"><i><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></i>У меню</button>
+    <div class="panel waitbox">
+      <div class="pulse"><svg class="mm"><use href="#mb"/></svg><svg class="mm w"><use href="#mw"/></svg></div>
+      <h2>Чекаємо суперника</h2>
+      <p class="note">Надішліть другові запрошення — партія почнеться, щойно він зайде.</p>
+      <div class="code" id="wait-code"></div>
+    </div>
+    <button class="btn3d blue cta" id="btn-share">Надіслати в Telegram</button>
+    <button class="btn3d white cta" id="btn-copy">Скопіювати посилання</button>
+    <div id="wait-note" class="note c"></div>
+  </section>
+
+  <section id="rules" class="screen" hidden>
+    <button class="back" data-go="home"><i><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></i>Назад</button>
+    <h2 class="outl">Правила за хвилину</h2>
+    <div class="rules">
+      <div><b>1</b><p><strong>Мета.</strong> Оточити більше території, ніж суперник. Чорні ходять першими, камені ставляться на перетини ліній.</p></div>
+      <div><b>2</b><p><strong>Дихання.</strong> Вільні сусідні точки каменя. Камені одного кольору поруч утворюють групу зі спільними диханнями.</p></div>
+      <div><b>3</b><p><strong>Взяття.</strong> Група без дихань знімається з дошки.</p></div>
+      <div><b>4</b><p><strong>Не можна</strong> ставити камінь без дихань, якщо він нічого не бере, і повторювати позицію (ко).</p></div>
+      <div><b>5</b><p><strong>Кінець.</strong> Два паси поспіль. Мертві камені позначаються дотиком, рахуються камені й територія. Білим додається комі 7,5.</p></div>
+    </div>
+  </section>
+
+  <section id="game" class="screen" hidden>
+    <div class="bar">
+      <div class="pl blue" id="pl-b"><svg class="av"><use href="#mb"/></svg><div class="pn"><span id="nm-b">Чорні</span><p><i class="st b mini"></i><em id="cp-b">0</em></p></div></div>
+      <div class="vs">VS</div>
+      <div class="pl pink" id="pl-w"><svg class="av"><use href="#mw"/></svg><div class="pn"><span id="nm-w">Білі</span><p><i class="st w mini"></i><em id="cp-w">0</em></p></div></div>
+    </div>
+    <div id="status" class="status"><i id="st-ico" class="st b" hidden></i><span id="st-tx"></span></div>
+    <div class="boardwrap"><canvas id="board"></canvas></div>
+    <div class="ctrl" id="ctrl"></div>
+    <div id="score" class="score" hidden></div>
+  </section>
+</div>
+<div id="modal" class="modal" hidden><div class="card"><div class="mpair"><svg class="mm"><use href="#mb"/></svg><svg class="mm"><use href="#mw"/></svg></div><h3 id="m-title" class="outl"></h3><p id="m-text"></p><div id="m-btns"></div></div></div>
+<div id="toast" class="toast" hidden></div>
+<script src="config.js"></script>
+<script src="go-engine.js"></script>
+<script src="scene.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
